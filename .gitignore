@@ -1,0 +1,54 @@
+# =============================================================================
+# EBS 1-2-2 Operational Review - files Git must NEVER upload
+# Rule: no dataset, raw or cleaned, at any stage. Only code, the Word report,
+# figures and supporting reference files (template, boundaries) are shared.
+# =============================================================================
+
+# ---- 1. Input line lists (raw data) ----------------------------------------------
+data/*
+!data/.gitkeep
+
+# ---- 2. Any data file, anywhere in the project ------------------------------------
+# Covers raw, cleaned, linked or exported records, and saved R objects.
+*.csv
+*.tsv
+*.txt
+*.xlsx
+*.xls
+*.xlsm
+*.json
+*.rds
+*.rda
+*.RData
+*.Rdata
+*.parquet
+*.feather
+*.sav
+*.dta
+*.sqlite
+*.db
+*.zip
+*.geojson
+*.gpkg
+*.kml
+*.kmz
+
+# ---- 3. Outputs: only the Word report and figures ----------------------------------
+# The action and cleaning workbooks list individual records (EMS IDs): never shared.
+output/**
+!output/**/
+!output/.gitkeep
+!output/**/*.docx
+!output/**/*.png
+
+# ---- 4. Monthly results history (kept local) ----------------------------------------
+history/
+
+# ---- 5. R / RStudio / system working files -------------------------------------------
+.Rhistory
+.Rproj.user/
+R/legacy/
+~$*
+.DS_Store
+Thumbs.db
+desktop.ini
