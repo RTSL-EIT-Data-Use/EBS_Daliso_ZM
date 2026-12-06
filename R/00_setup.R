@@ -1,9 +1,9 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW
+# EBS OPERATIONAL REVIEW
 # Module 00 - Setup: packages, settings and review period
 # -----------------------------------------------------------------------------
 # Run this first. It loads every package the review needs and sets the review
-# month and the 1-2-2 limits. This is the only file to edit.
+# month and the timeliness limits. This is the only file to edit.
 # Open the project with ebs.Rproj: here() then finds every file from the project folder,
 # whatever the working directory.
 # =============================================================================
@@ -30,17 +30,17 @@ if (!exists("REVIEW_MONTH")) REVIEW_MONTH <- format(floor_date(Sys.Date(), "mont
 # Download date: the date the line lists were downloaded. If not set here, Module 01 uses
 # the date data.raw.csv was saved. To fix it, e.g. DOWNLOAD_DATE <- as.Date("2026-11-28").
 
-# ---- 0.3 1-2-2 limits (days) and target ---------------------------------------
-VERIFY_DAYS <- 1    # signals verified within 1 day of onset
+# ---- 0.3 Timeliness limits (days) and target ----------------------------------
+VERIFY_DAYS <- 1    # signals verified within 1 day of receipt (Signal/Event received date)
 RA_DAYS     <- 2    # events risk assessed within 2 days of verification
 ESC_DAYS    <- 2    # events escalated (Date Reported National) within 2 days of verification
-TARGET_PCT  <- 80   # target for each 1-2-2 indicator (%)
+TARGET_PCT  <- 80   # target for each timeliness indicator (%)
 
 # ---- 0.4 Other settings -------------------------------------------------------
 DISTRICT_WINDOW_MONTHS <- 3                                   # months used for district performance (Figure 3)
 MIN_VALID_DATE <- as.Date("2020-01-01")                      # dates before this are treated as errors
 TEMPLATE    <- here("template", "znphi_template.docx")        # ZNPHI report template (header, logos, styles)
-HISTORY     <- here("history", "ebs_122_history.csv")         # monthly results, updated each run (trend chart)
+HISTORY     <- here("history", "ebs_history.csv")             # monthly results, updated each run (trend chart)
 FONT        <- if (.Platform$OS.type == "windows" || Sys.info()[["sysname"]] == "Darwin") "Arial" else "Liberation Sans"
 
 # Contributors listed in section 3 of the report (edit names and roles here)

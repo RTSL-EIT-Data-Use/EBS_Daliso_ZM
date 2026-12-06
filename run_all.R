@@ -1,5 +1,5 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW - RUN THIS FILE ONLY
+# EBS OPERATIONAL REVIEW - RUN THIS FILE ONLY
 # -----------------------------------------------------------------------------
 # Each month:
 #   1. Download the two saved DHIS2 line lists as CSV and save them in the data folder,
@@ -26,7 +26,7 @@ rm(list = ls())   # start clean so settings from an earlier run are not reused
 source("R/00_setup.R")        # packages, settings, review period
 source("R/01_import.R")       # data.raw, ra.raw, districts.raw
 source("R/02_clean.R")        # data.clean, ra.clean, ebs, cleaning.log, excluded records
-source("R/03_indicators.R")   # 1-2-2 indicators, flags, history
+source("R/03_indicators.R")   # timeliness indicators, flags, history
 source("R/04_outputs.R")      # figures, maps, action and cleaning workbooks
 source("R/05_report.R")       # Word report
 

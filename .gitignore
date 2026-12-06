@@ -1,5 +1,5 @@
 # =============================================================================
-# EBS 1-2-2 Operational Review - files Git must NEVER upload
+# EBS Operational Review - files Git must NEVER upload
 # Rule: no dataset, raw or cleaned, at any stage. Only code, the Word report,
 # figures and supporting reference files (template, boundaries) are shared.
 # =============================================================================

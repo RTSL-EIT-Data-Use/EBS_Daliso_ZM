@@ -1,15 +1,15 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW
-# Module 03 - 1-2-2 indicators and action flags
+# EBS OPERATIONAL REVIEW
+# Module 03 - Timeliness indicators and action flags
 # -----------------------------------------------------------------------------
 # Input : ebs (Module 02)
 # Creates:
-#   ebs.122      ebs with the 1-2-2 outcome of each verified record
+#   ebs.ind      ebs with the timeliness outcome of each verified record
 #   ebs.month    records registered in the review month
 #   ebs.window   records registered in the district window (last 3 months)
-#   nat.122      national 1-2-2 indicators for the review month
-#   causes.122   why records missed each indicator (Met / Late / Date missing)
-#   dist.122     1-2-2 indicators by district (district window)
+#   nat.ind      national indicators for the review month
+#   causes.ind   why records missed each indicator (Met / Late / Date missing)
+#   dist.ind     indicators by district (district window)
 #   flag.pending, flag.no_ra, flag.not_esc, flag.agent   flagged records (review month)
 #   count.*      the same flags counted by district
 #   history      monthly results (trend chart); prev = previous month
@@ -17,41 +17,44 @@
 # =============================================================================
 cat("\n== Module 03 Indicators ==\n")
 
-# ---- 3.1 1-2-2 outcome of each verified record ------------------------------------------
+# ---- 3.1 Timeliness outcome of each verified record ---------------------------------------
+# Verification is timed from the Signal/Event received date (SMS received by eIDSR, media
+# report published, call received): the system has no signal detection or onset date, so the
+# received date is used in its place.
 # Met = action dated 0 to LIMIT days after the start date; Late = more than LIMIT days;
 # Date missing = either date blank, or dates in the wrong order (cannot be scored).
 step_outcome <- function(from, to, limit) {
   d <- as.numeric(to - from)
   case_when(is.na(d) | d < 0 ~ "Date missing", d <= limit ~ "Met", TRUE ~ "Late")
 }
-ebs.122 <- ebs |>
-  mutate(s1 = if_else(verified, step_outcome(onset, ver,      VERIFY_DAYS), NA_character_),  # signals verified within 1 day of onset
+ebs.ind <- ebs |>
+  mutate(s1 = if_else(verified, step_outcome(received, ver,   VERIFY_DAYS), NA_character_),  # signals verified within 1 day of receipt
          s2 = if_else(verified, step_outcome(ver,   ra_first, RA_DAYS),     NA_character_),  # events risk assessed within 2 days
          s3 = if_else(verified, step_outcome(ver,   national, ESC_DAYS),    NA_character_),  # events escalated within 2 days
-         s4 = if_else(verified, s1 == "Met" & s2 == "Met" & s3 == "Met", NA))                # full 1-2-2
+         s4 = if_else(verified, s1 == "Met" & s2 == "Met" & s3 == "Met", NA))                # overall: all three on time
 
 # ---- 3.2 Records for the review month and the district window -------------------------------
-ebs.month  <- filter(ebs.122, reg >= month_start,  reg <= month_end)
-ebs.window <- filter(ebs.122, reg >= window_start, reg <= month_end)
+ebs.month  <- filter(ebs.ind, reg >= month_start,  reg <= month_end)
+ebs.window <- filter(ebs.ind, reg >= window_start, reg <= month_end)
 if (nrow(ebs.month) == 0) stop("No records registered in ", month_lab)
 
 # ---- 3.3 National indicators (denominator = verified records) ---------------------------------
-summarise_122 <- function(d) d |>
+summarise_ind <- function(d) d |>
   summarise(records = n(), verified = sum(verified),
             S1_n = sum(s1 %in% "Met"), S2_n = sum(s2 %in% "Met"),
             S3_n = sum(s3 %in% "Met"), S4_n = sum(s4 %in% TRUE), .groups = "drop") |>
   mutate(S1 = 100 * S1_n / verified, S2 = 100 * S2_n / verified,
          S3 = 100 * S3_n / verified, S4 = 100 * S4_n / verified)
 
-nat.122 <- summarise_122(ebs.month)
+nat.ind <- summarise_ind(ebs.month)
 
-causes.122 <- ebs.month |> filter(verified) |> select(s1, s2, s3) |>
+causes.ind <- ebs.month |> filter(verified) |> select(s1, s2, s3) |>
   pivot_longer(everything(), names_to = "step", values_to = "outcome") |>
   count(step, outcome) |>
   group_by(step) |> mutate(pct = 100 * n / sum(n), total = sum(n)) |> ungroup()
 
 # ---- 3.4 District indicators (district window, for Figure 3) -------------------------------------
-dist.122 <- ebs.window |> group_by(district) |> summarise_122()
+dist.ind <- ebs.window |> group_by(district) |> summarise_ind()
 
 # ---- 3.5 Action flags for the review month (as at the download date) ------------------------------
 # Overdue clock for verified events starts at the later of registration and verification.
@@ -78,7 +81,7 @@ count.agent   <- by_district(flag.agent)
 # First run: earlier months of the year are calculated from this download.
 # Later runs: the review month is added (or replaced if re-run).
 history_row <- function(m) {
-  s <- ebs.122 |> filter(format(reg, "%Y-%m") == m) |> summarise_122()
+  s <- ebs.ind |> filter(format(reg, "%Y-%m") == m) |> summarise_ind()
   tibble(month = m, records = s$records, verified = s$verified,
          S1 = round(s$S1, 1), S2 = round(s$S2, 1), S3 = round(s$S3, 1), S4 = round(s$S4, 1),
          source = paste("download of", DOWNLOAD_DATE))
@@ -104,11 +107,11 @@ districts_reporting <- n_distinct(ebs.month$district)
 
 # ---- 3.8 Summary -----------------------------------------------------------------------------------
 cat(sprintf("Review month %s: %d records, %d verified, %d districts reporting\n",
-            month_lab, nat.122$records, nat.122$verified, districts_reporting),
-    sprintf("  Signals verified within %d day of onset : %s (%d)\n", VERIFY_DAYS, fmt_pct(nat.122$S1), nat.122$S1_n),
-    sprintf("  Events risk assessed within %d days     : %s (%d)\n", RA_DAYS, fmt_pct(nat.122$S2), nat.122$S2_n),
-    sprintf("  Events escalated within %d days         : %s (%d)\n", ESC_DAYS, fmt_pct(nat.122$S3), nat.122$S3_n),
-    sprintf("  Full 1-2-2                              : %s (%d)\n", fmt_pct(nat.122$S4), nat.122$S4_n),
+            month_lab, nat.ind$records, nat.ind$verified, districts_reporting),
+    sprintf("  Signals verified within %d day of receipt: %s (%d)\n", VERIFY_DAYS, fmt_pct(nat.ind$S1), nat.ind$S1_n),
+    sprintf("  Events risk assessed within %d days     : %s (%d)\n", RA_DAYS, fmt_pct(nat.ind$S2), nat.ind$S2_n),
+    sprintf("  Events escalated within %d days         : %s (%d)\n", ESC_DAYS, fmt_pct(nat.ind$S3), nat.ind$S3_n),
+    sprintf("  Overall                                 : %s (%d)\n", fmt_pct(nat.ind$S4), nat.ind$S4_n),
     sprintf("  Flags: A pending %d | B no RA %d | C not escalated %d | D Agent/syndrome blank %d of %d events\n",
             nrow(flag.pending), nrow(flag.no_ra), nrow(flag.not_esc), nrow(flag.agent), n_events))
 

@@ -1,5 +1,5 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW
+# EBS OPERATIONAL REVIEW
 # Module 01 - Import the three datasets
 # -----------------------------------------------------------------------------
 # Creates in the environment:
@@ -39,7 +39,7 @@ cat(sprintf(" districts.raw : %s districts in %s provinces\n",
 # ---- 1.4 Check the columns the review needs are present ------------------------------
 cols_data <- c("Enrollment", "Organisation unit name hierarchy", "EMS ID",
                "Signal/Event Registration Date", "Type of Entry",
-               "Signal/Event verification status", "Event start date",
+               "Signal/Event verification status", "Signal/Event received date", "Event start date",
                "Verification date", "Date Reported National",
                "Agent/syndrome", "Agent/syndrome Label")
 cols_ra   <- c("Event", "EMS ID", "Date of Risk Assessment",

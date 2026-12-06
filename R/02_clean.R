@@ -1,5 +1,5 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW
+# EBS OPERATIONAL REVIEW
 # Module 02 - Clean and link the line lists
 # -----------------------------------------------------------------------------
 # Input : data.raw, ra.raw (Module 01)
@@ -54,6 +54,7 @@ data.clean <- data.clean |>
     entry        = to_code(`Type of Entry`),
     status       = to_code(`Signal/Event verification status`),
     reg          = to_date(`Signal/Event Registration Date`),
+    received     = to_date(`Signal/Event received date`),   # date the signal reached the surveillance system
     onset        = to_date(`Event start date`),
     ver          = to_date(`Verification date`),
     national     = to_date(`Date Reported National`),
@@ -65,7 +66,7 @@ data.clean <- select(data.clean, -district_raw)
 
 # ---- 2.3 data.raw: implausible dates set to missing --------------------------------------
 # A date before MIN_VALID_DATE or after the download date is a typing error.
-for (v in c("onset", "ver", "national")) {
+for (v in c("received", "onset", "ver", "national")) {
   bad <- !is.na(data.clean[[v]]) & (data.clean[[v]] < MIN_VALID_DATE | data.clean[[v]] > DOWNLOAD_DATE)
   data.clean[[v]][bad] <- NA
   log_step("data.raw", "D3", paste("Implausible date set to missing:", v), nrow(data.clean), sum(bad), nrow(data.clean))

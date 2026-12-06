@@ -1,9 +1,9 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW
+# EBS OPERATIONAL REVIEW
 # Module 05 - Word report (ZNPHI template)
 # -----------------------------------------------------------------------------
 # Input : results of Modules 03 and 04
-# Creates: output/<month>/EBS_1-2-2_Review_<month>.docx
+# Creates: output/<month>/EBS_Operational_Review_<month>.docx
 # Layout: Highlights | About this review | 1 National performance overview (Figures 1-2) |
 #         2 Operational review summary (Figures 3-7) | 3 Contributors
 # =============================================================================
@@ -16,16 +16,16 @@ trend_lab  <- sprintf("%s–%s", format(as.Date(paste0(min(history$month[history
 tile_fill <- function(x) ifelse(x >= 80, "#E3F1E6", ifelse(x >= 60, "#FDF0E0", "#FBE3E3"))
 tile_ink  <- function(x) ifelse(x >= 80, pal$green, ifelse(x >= 60, "#B8650A", pal$red))
 change    <- function(k) if (is.null(prev)) "" else {
-  d <- round(nat.122[[k]] - prev[[k]]); sprintf("%s %d %s", ifelse(d >= 0, "▲", "▼"), abs(d), ifelse(abs(d) == 1, "pt", "pts")) }
+  d <- round(nat.ind[[k]] - prev[[k]]); sprintf("%s %d %s", ifelse(d >= 0, "▲", "▼"), abs(d), ifelse(abs(d) == 1, "pt", "pts")) }
 of <- function(a, b) sprintf("%s of %s", fmt_n(a), fmt_n(b))
 tiles <- data.frame(
-  c1 = c("Signals verified\nwithin 1 day\nof onset", fmt_pct(nat.122$S1), paste(of(nat.122$S1_n, nat.122$verified), change("S1"), sep = "\n")),
-  c2 = c("Events risk\nassessed\nwithin 2 days",    fmt_pct(nat.122$S2), paste(of(nat.122$S2_n, nat.122$verified), change("S2"), sep = "\n")),
-  c3 = c("Events\nescalated\nwithin 2 days",        fmt_pct(nat.122$S3), paste(of(nat.122$S3_n, nat.122$verified), change("S3"), sep = "\n")),
-  c4 = c("Full 1-2-2\nall three\non time",          fmt_pct(nat.122$S4), paste(of(nat.122$S4_n, nat.122$verified), change("S4"), sep = "\n")),
-  c5 = c("Records\nreviewed\nthis month",           fmt_n(nat.122$records), sprintf("%s verified", fmt_n(nat.122$verified))),
+  c1 = c("Signals verified\nwithin 1 day\nof receipt", fmt_pct(nat.ind$S1), paste(of(nat.ind$S1_n, nat.ind$verified), change("S1"), sep = "\n")),
+  c2 = c("Events risk\nassessed\nwithin 2 days",    fmt_pct(nat.ind$S2), paste(of(nat.ind$S2_n, nat.ind$verified), change("S2"), sep = "\n")),
+  c3 = c("Events\nescalated\nwithin 2 days",        fmt_pct(nat.ind$S3), paste(of(nat.ind$S3_n, nat.ind$verified), change("S3"), sep = "\n")),
+  c4 = c("\nOverall\n",          fmt_pct(nat.ind$S4), paste(of(nat.ind$S4_n, nat.ind$verified), change("S4"), sep = "\n")),
+  c5 = c("Records\nreviewed\nthis month",           fmt_n(nat.ind$records), sprintf("%s verified", fmt_n(nat.ind$verified))),
   c6 = c("Districts\nreporting\nthis month",        districts_reporting, sprintf("of 116 (%d%%)", round(100 * districts_reporting / 116))))
-pcts <- c(nat.122$S1, nat.122$S2, nat.122$S3, nat.122$S4)
+pcts <- c(nat.ind$S1, nat.ind$S2, nat.ind$S3, nat.ind$S4)
 tiles_ft <- flextable(tiles) |> delete_part("header") |> border_remove() |> width(width = 1.1) |>
   align(align = "center", part = "body") |> font(fontname = "Arial") |>
   fontsize(i = 1, size = 7.5) |> fontsize(i = 2, size = 18) |> fontsize(i = 3, size = 7.5) |>
@@ -85,7 +85,7 @@ doc <- doc |>
     "The review identified outstanding gaps, including %s signals pending verification, %s verified events",
     "without risk assessments, %s events without documented escalation dates, and %s with missing",
     "Agent/syndrome information."),
-    fmt_n(nat.122$records), fmt_n(n_signals), fmt_n(n_events), districts_reporting, nrow(districts.shp),
+    fmt_n(nat.ind$records), fmt_n(n_signals), fmt_n(n_events), districts_reporting, nrow(districts.shp),
     fmt_n(nrow(flag.pending)), fmt_n(nrow(flag.no_ra)), fmt_n(nrow(flag.not_esc)), fmt_n(nrow(flag.agent)))) |>
   about_par("Required action.", paste(
     "District surveillance teams should prioritise verification of pending signals, completion of outstanding",
@@ -94,16 +94,17 @@ doc <- doc |>
     "follow-up, confirm that corrections have been made in the EMS tracker and ensure outstanding issues are",
     "resolved before the next monthly review.")) |>
   body_add_par(sprintf(paste(
-    "How it is measured: signals verified within %d day of onset (Verification date 0-%d day after Event start date);",
-    "events risk assessed within %d days and escalated within %d days (first risk assessment and Date Reported National,",
-    "0-%d days after verification). Denominator: verified signals and events; a missing date counts as not met."),
+    "How it is measured: signals verified within %d day of receipt (Verification date 0-%d day after the Signal/Event received date,",
+    "used in place of a detection or onset date, which the system does not record); events risk assessed within %d days and",
+    "escalated within %d days (first risk assessment and Date Reported National, 0-%d days after verification).",
+    "Overall: all three on time. Denominator: verified signals and events; a missing or out-of-order date counts as not met."),
     VERIFY_DAYS, VERIFY_DAYS, RA_DAYS, ESC_DAYS, RA_DAYS), style = "Figure Note")
 
 # ---- 5.6 Section 1: national performance ----------------------------------------------------
 doc <- doc |> body_add_par("1 National performance overview", style = "heading 1")
 doc <- add_figure(doc, 1,
-  sprintf("Timeliness and documentation of key EBS workflow steps among verified signals and events, Zambia, %s (n = %s)", month_lab, fmt_n(nat.122$verified)),
-  "Each bar is one indicator. Grey = date missing: the action has no date (no verification date, no risk assessment, or no national reporting date).",
+  sprintf("Timeliness and documentation of key EBS workflow steps among verified signals and events, Zambia, %s (n = %s)", month_lab, fmt_n(nat.ind$verified)),
+  "Each bar is one indicator. Grey = date missing: a date needed for the indicator is blank (received, verification, risk assessment or national reporting date) or the dates are out of order.",
   fig1_file, 2.3)
 doc <- add_figure(doc, 2,
   sprintf("Monthly trends in verification, risk assessment, escalation and overall EBS workflow compliance, Zambia, %s", trend_lab),
@@ -146,7 +147,7 @@ doc <- doc |> body_add_break() |> body_add_par("3 Contributors", style = "headin
   body_add_par("Members supporting the EBS operational review:", style = "Body Text") |>
   body_add_flextable(contributors_ft, align = "left")
 
-report_file <- file.path(out_dir, sprintf("EBS_1-2-2_Review_%s.docx", REVIEW_MONTH))
+report_file <- file.path(out_dir, sprintf("EBS_Operational_Review_%s.docx", REVIEW_MONTH))
 print(doc, target = report_file)
 cat("Report written:", report_file, "\n")
 rm(tiles, pcts, j, of, change, in_words)

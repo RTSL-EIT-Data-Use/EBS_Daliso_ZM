@@ -1,13 +1,13 @@
 # =============================================================================
-# EBS 1-2-2 OPERATIONAL REVIEW
+# EBS OPERATIONAL REVIEW
 # Module 04 - Figures, maps and Excel workbooks
 # -----------------------------------------------------------------------------
 # Input : results of Module 03
 # Creates:
 #   districts.shp   district boundaries (from districts.raw), names matched to DHIS2
 #   fig1 ... fig7   the report figures (ggplot objects), also saved as PNG
-#   output/<month>/EBS_1-2-2_Action_Lists_<month>.xlsx   records to act on (lists A-D)
-#   output/<month>/EBS_1-2-2_Cleaning_<month>.xlsx       cleaning log and excluded records
+#   output/<month>/EBS_Action_Lists_<month>.xlsx   records to act on (lists A-D)
+#   output/<month>/EBS_Cleaning_<month>.xlsx       cleaning log and excluded records
 # =============================================================================
 cat("\n== Module 04 Outputs ==\n")
 
@@ -15,7 +15,7 @@ cat("\n== Module 04 Outputs ==\n")
 pal <- list(green = "#1F8A3B", amber = "#F08C1E", red = "#D62828", flag = "#E4572E",
             noreport = "#DADADA", ink = "#222222", quiet = "#6B6B6B",
             cause = c("Met" = "#1F8A3B", "Late" = "#F08C1E", "Date missing" = "#8C8C8C"))
-indicator_label <- c(s1 = "Signals verified within 1 day of onset",
+indicator_label <- c(s1 = "Signals verified within 1 day of receipt",
                      s2 = "Events risk assessed within 2 days",
                      s3 = "Events escalated within 2 days")
 theme_ebs <- theme_minimal(base_size = 10, base_family = FONT) +
@@ -42,8 +42,8 @@ log_step("geo", "G1", if (length(no_boundary)) paste("No boundary for:", paste(n
                       else "All DHIS2 districts matched a boundary",
          length(dhis2_names), length(no_boundary), length(dhis2_names))
 
-# ---- 4.3 Figure 1: national 1-2-2 by outcome (review month) -----------------------------------
-fig1 <- causes.122 |>
+# ---- 4.3 Figure 1: national indicators by outcome (review month) -----------------------------------
+fig1 <- causes.ind |>
   mutate(step = factor(indicator_label[step], levels = rev(indicator_label)),
          outcome = factor(outcome, levels = rev(names(pal$cause)))) |>
   ggplot(aes(pct, step, fill = outcome)) +
@@ -51,26 +51,26 @@ fig1 <- causes.122 |>
   geom_text(aes(label = ifelse(pct >= 6, paste0(round(pct), "%"), "")),
             position = position_stack(vjust = 0.5), colour = "white", size = 3.3, fontface = "bold") +
   geom_vline(xintercept = TARGET_PCT, linetype = "dashed", linewidth = 0.4) +
-  geom_text(data = distinct(causes.122, step, total) |> mutate(step = factor(indicator_label[step], levels = rev(indicator_label))),
+  geom_text(data = distinct(causes.ind, step, total) |> mutate(step = factor(indicator_label[step], levels = rev(indicator_label))),
             aes(x = 101, y = step, label = paste0("n = ", total)), inherit.aes = FALSE, hjust = 0, size = 3, colour = pal$quiet) +
   scale_fill_manual(values = pal$cause, breaks = names(pal$cause)) +
   scale_x_continuous(limits = c(0, 112), breaks = seq(0, 100, 20), labels = function(x) paste0(x, "%"), expand = c(0, 0)) +
   labs(x = "Share of verified signals and events (dashed line = 80% target)", y = NULL) + theme_ebs
-fig1_file <- save_png(fig1, "fig1_122_by_outcome.png", 2.3)
+fig1_file <- save_png(fig1, "fig1_by_outcome.png", 2.3)
 
 # ---- 4.4 Figure 2: monthly trend (history file, last 12 months) ----------------------------------
 trend <- history |> filter(month > format(month_start %m-% months(12), "%Y-%m"), month <= REVIEW_MONTH) |>
   mutate(date = as.Date(paste0(month, "-01"))) |>
   pivot_longer(c(S1, S2, S3, S4), names_to = "ind", values_to = "pct") |>
   mutate(ind = factor(ind, levels = c("S4", "S1", "S2", "S3"),
-                      labels = c("Full 1-2-2", indicator_label)))
+                      labels = c("Overall", indicator_label)))
 fig2 <- ggplot(trend, aes(date, pct, colour = ind, linewidth = ind)) +
   geom_hline(yintercept = TARGET_PCT, linetype = "dashed", linewidth = 0.4) +
   geom_line() + geom_point(size = 1.6) +
   geom_text_repel(data = filter(trend, date == max(date)), aes(label = paste0(round(pct), "%")),
                   nudge_x = 12, direction = "y", hjust = 0, size = 3.1, segment.size = 0.2,
                   box.padding = 0.3, min.segment.length = 0, xlim = c(max(trend$date) + 6, NA), show.legend = FALSE) +
-  scale_colour_manual(values = setNames(c(pal$ink, "#4E79A7", "#E15759", "#B07AA1"), c("Full 1-2-2", indicator_label))) +
+  scale_colour_manual(values = setNames(c(pal$ink, "#4E79A7", "#E15759", "#B07AA1"), c("Overall", indicator_label))) +
   scale_linewidth_manual(values = c(1.3, 0.7, 0.7, 0.7), guide = "none") +
   guides(colour = guide_legend(nrow = 2, byrow = TRUE)) +
   scale_y_continuous(limits = c(0, 100), labels = function(x) paste0(x, "%")) +
@@ -78,11 +78,11 @@ fig2 <- ggplot(trend, aes(date, pct, colour = ind, linewidth = ind)) +
   coord_cartesian(clip = "off") +
   labs(x = NULL, y = "Verified, on time") +
   theme_ebs + theme(panel.grid.major.y = element_line(colour = "#EEEEEE"))
-fig2_file <- save_png(fig2, "fig2_122_trend.png", 2.6)
+fig2_file <- save_png(fig2, "fig2_trend.png", 2.6)
 
 # ---- 4.5 Figure 3: district performance map, three panels (district window) ------------------------
 perf_map <- lapply(c("S1", "S2", "S3"), function(k) mutate(districts.shp, ind = k)) |> bind_rows() |>
-  left_join(dist.122 |> select(district, verified, S1, S2, S3) |>
+  left_join(dist.ind |> select(district, verified, S1, S2, S3) |>
               pivot_longer(c(S1, S2, S3), names_to = "ind", values_to = "pct"), by = c("district", "ind")) |>
   mutate(class = factor(case_when(is.na(verified) | verified == 0 ~ "No report",
                                   pct >= 80 ~ "80% or more", pct >= 60 ~ "60-79%", TRUE ~ "Below 60%"),
@@ -125,7 +125,7 @@ fig7_file <- save_png(fig7, "fig7_not_escalated.png", 2.8)
 list_sheet <- function(d) d |> arrange(province, district, reg) |>
   transmute(Province = province, District = district, `EMS ID` = ems_id,
             `Type of Entry` = sub("ENTRY_TYPE_", "", entry), Status = sub("VERIFICATION_STATUS_", "", status),
-            Registered = reg, `Event start` = onset, Verified = ver, `Risk assessed` = ra_first,
+            Registered = reg, Received = received, `Event start` = onset, Verified = ver, `Risk assessed` = ra_first,
             `Reported national` = national, Risk = sub("RISK_SCORE_", "", risk),
             `Agent/syndrome` = agent_code, `Agent/syndrome Label` = agent_label)
 district_summary <- bind_rows(
@@ -138,11 +138,11 @@ write_xlsx(list(`District summary`       = district_summary,
                 `B No risk assessment`   = list_sheet(flag.no_ra),
                 `C Not escalated`        = list_sheet(flag.not_esc),
                 `D Agent-syndrome blank` = list_sheet(flag.agent)),
-           file.path(out_dir, sprintf("EBS_1-2-2_Action_Lists_%s.xlsx", REVIEW_MONTH)))
+           file.path(out_dir, sprintf("EBS_Action_Lists_%s.xlsx", REVIEW_MONTH)))
 
 # ---- 4.8 Cleaning workbook: log and every excluded record ---------------------------------------------
 write_xlsx(list(`Cleaning log` = cleaning.log, `Excluded data.raw` = excluded.data, `Excluded ra.raw` = excluded.ra),
-           file.path(out_dir, sprintf("EBS_1-2-2_Cleaning_%s.xlsx", REVIEW_MONTH)))
+           file.path(out_dir, sprintf("EBS_Cleaning_%s.xlsx", REVIEW_MONTH)))
 
 cat("Figures 1-7 saved; action and cleaning workbooks written to", out_dir, "\n")
 if (length(no_boundary)) warning("Districts with no boundary in the shapefile: ", paste(no_boundary, collapse = ", "))
